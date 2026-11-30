@@ -2,16 +2,16 @@
 
 Faster rewrites of widely used statistical-genetics tools that give **the same results as the
 original**, checked bit for bit on large validations. Each tool is one Linux binary with no
-dependencies, also available as a container, and is listed in an agent skill so that AI coding
-agents use it in place of the stock tool.
+dependencies, also available as a container, and has an `AGENTS.md` that tells AI coding
+agents and scripts how to run it.
 
 | Tool | Replaces | Same results | Speed-up | Validated on |
 |---|---|---|---|---|
 | [susie_fast](https://github.com/fast-genetics/susie_fast) | `susieR::susie_rss()` + `plink2 --r-unphased` | bit-identical (susieR 0.12.35 and 0.14.2) | about 13x less CPU | 1,878,306 fits in 39,768 regions |
 | [cojo_fast](https://github.com/fast-genetics/cojo_fast) | GCTA-COJO (`gcta64 --cojo-*`) | GCTA 1.95.4's output files byte for byte (`--gcta-compat`) | about 100x | 187,314 runs |
 
-**Agents:** install the skills from [fast-genetics/skills](https://github.com/fast-genetics/skills);
-how to run a tool is in the `AGENTS.md` of its repository.
+**Agents:** how to run a tool is in the `AGENTS.md` of its repository. The method the tools
+were made with is a skill in [fast-genetics/skills](https://github.com/fast-genetics/skills).
 
 The code was written by Claude (Anthropic's AI model) under the direction of the maintainers.
 Please cite the original methods, which these tools only reimplement.
