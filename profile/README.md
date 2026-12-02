@@ -5,6 +5,20 @@ original**, checked bit for bit on large validations. Each tool is one Linux bin
 dependencies, also available as a container, and has an `AGENTS.md` that tells AI coding
 agents and scripts how to run it.
 
+## Why
+
+If AI agents are to speed up scientific discovery, one of the nearest gains lies in the tools
+science already trusts. A new method needs intensive human work before anyone can rely on it.
+An established method that is made faster can be checked against itself.
+
+fast-genetics is a collection of established tools, for now in genetics, rewritten where
+their licences allow so that they cost far less time, memory and money, verified to give the
+original's results, and documented so that an agent can run them correctly. The aim is to
+speed up discovery and to open analyses that were too costly to run, for people and for the
+agents that will do a growing share of scientific work.
+
+## Tools
+
 | Tool | Replaces | Same results | Speed-up | Validated on |
 |---|---|---|---|---|
 | [susie_fast](https://github.com/fast-genetics/susie_fast) | `susieR::susie_rss()` + `plink2 --r-unphased` | bit-identical (susieR 0.12.35 and 0.14.2) | about 13x less CPU | 1,878,306 fits in 39,768 regions |
