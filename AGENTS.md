@@ -4,6 +4,19 @@ This repository holds the profile of the [fast-genetics](https://github.com/fast
 organisation (`profile/README.md`), which is the page shown at github.com/fast-genetics. A new
 tool adds a row to its table.
 
+It also holds the workflows that the organisation's repositories share (`.github/workflows`,
+called with `uses: fast-genetics/.github/.github/workflows/<file>@main`; they run only when a
+repository calls them):
+
+* `release-version.yml`: is the version of the caller's `Cargo.toml` new, with its notes in
+  `docs/releases/vX.Y.Z.md`?
+* `release-publish.yml`: tag the run's commit `vX.Y.Z` and publish the release with those
+  notes, attaching the run's artifacts with their checksums.
+
+Together they make a release out of merging a pull request that raises the version (issue
+fast-genetics/skills#26). A change to them reaches every repository that calls them at once:
+keep them backwards compatible, and say in the pull request which repositories call them.
+
 ## What must never be written here
 
 This repository is public, or will be made public with its whole history at once: every

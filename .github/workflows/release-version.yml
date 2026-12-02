@@ -1,0 +1,48 @@
+# Shared by the repositories of fast-genetics that publish versions (issue fast-genetics/skills#26).
+#
+# Is the version of this repository's Cargo.toml ([workspace.package] or [package]) new? Output
+# `release` is "true" when it has neither a tag nor a release yet and its notes,
+# docs/releases/vX.Y.Z.md, exist; "false" when it is released already. A new version without
+# its notes fails, so a pull request that raises the version without them is red before it is
+# merged. Call it on pull requests and on pushes to main:
+#
+#   version:
+#     uses: fast-genetics/.github/.github/workflows/release-version.yml@main
+name: release-version
+on:
+  workflow_call:
+    outputs:
+      version:
+        description: The version of Cargo.toml, without the v.
+        value: ${{ jobs.version.outputs.version }}
+      release:
+        description: '"true" when this version is new and has its notes.'
+        value: ${{ jobs.version.outputs.release }}
+permissions:
+  contents: read
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          [ -n "$v" ] || v=$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          if [ -z "$v" ]; then echo "::error::no version in Cargo.toml"; exit 1; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || [ -n "$(git ls-remote --tags origin "refs/tags/v$v")" ]; then
+            echo "v$v is released already: nothing to release"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif [ -f "docs/releases/v$v.md" ]; then
+            echo "v$v is new: it is released when this is merged into main and every test has passed"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::version $v is new but has no release notes: write docs/releases/v$v.md"
+            exit 1
+          fi
