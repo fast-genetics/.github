@@ -1,0 +1,61 @@
+# Shared by the repositories of fast-genetics that publish versions (issue fast-genetics/skills#26).
+#
+# Tags the commit of this run vX.Y.Z and publishes the release with the notes of
+# docs/releases/vX.Y.Z.md. With `artifacts: true` it first downloads every artifact the run has
+# uploaded (the binaries built by the caller's jobs) and attaches them, each with its sha256
+# checksum. Call it after every test of the run has passed, only on a push to main and only
+# when release-version said "true", from a job with `permissions: contents: write`:
+#
+#   release:
+#     needs: [test, version]
+#     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.release == 'true'
+#     permissions:
+#       contents: write
+#     uses: fast-genetics/.github/.github/workflows/release-publish.yml@main
+#     with:
+#       version: ${{ needs.version.outputs.version }}
+#       title: TOOL
+name: release-publish
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version, without the v.
+        required: true
+        type: string
+      title:
+        description: The name before the version in the release's title.
+        required: true
+        type: string
+      artifacts:
+        description: Attach the artifacts of the run.
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - if: inputs.artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          notes="docs/releases/v$VERSION.md"
+          if [ ! -f "$notes" ]; then echo "::error::no release notes ($notes)"; exit 1; fi
+          files=()
+          if [ -d dist ]; then
+            (cd dist && for f in *; do sha256sum "$f" > "$f.sha256"; done)
+            files=(dist/*)
+          fi
+          gh release create "v$VERSION" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$TITLE $VERSION" --notes-file "$notes"
