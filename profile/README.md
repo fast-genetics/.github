@@ -24,6 +24,12 @@ agents that will do a growing share of scientific work.
 | [susie_fast](https://github.com/fast-genetics/susie_fast) | `susieR::susie_rss()` + `plink2 --r-unphased` | bit-identical (susieR 0.12.35 and 0.14.2) | about 13x less CPU | 1,878,306 fits in 39,768 regions |
 | [cojo_fast](https://github.com/fast-genetics/cojo_fast) | GCTA-COJO (`gcta64 --cojo-*`) | GCTA 1.95.4's output files byte for byte (`--gcta-compat`) | about 100x | 187,314 runs |
 
+## Library
+
+| Repository | Holds |
+|---|---|
+| [fast_core](https://github.com/fast-genetics/fast_core) | what every tool needs and none should write twice: parts of R's runtime reproduced bit for bit (random numbers, distribution functions, statistics, linear algebra in R's order), 80-bit arithmetic, the PLINK panel reader, the answer-key harness. A library for the tools, not a tool to run |
+
 **Agents:** how to run a tool is in the `AGENTS.md` of its repository. The method the tools
 were made with is a skill in [fast-genetics/skills](https://github.com/fast-genetics/skills).
 
