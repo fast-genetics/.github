@@ -23,6 +23,7 @@ agents that will do a growing share of scientific work.
 |---|---|---|---|---|
 | [susie_fast](https://github.com/fast-genetics/susie_fast) | `susieR::susie_rss()` + `plink2 --r-unphased` | bit-identical (susieR 0.12.35 and 0.14.2) | about 13x less CPU | 1,878,306 fits in 39,768 regions |
 | [cojo_fast](https://github.com/fast-genetics/cojo_fast) | GCTA-COJO (`gcta64 --cojo-*`) | GCTA 1.95.4's output files byte for byte (`--gcta-compat`) | about 100x | 187,314 runs |
+| [mr_fast](https://github.com/fast-genetics/mr_fast) | TwoSampleMR (`harmonise_data()`, `mr()`, its sensitivity and multivariable analyses), MR-PRESSO, clumping with `ieugwasr::ld_clump()` | bit-identical with `--exact` (TwoSampleMR 0.7.14, MRPRESSO 1.0, PLINK 1.9) | about 43x less CPU on many small pairs, MR-PRESSO about 1,500x | 40,311 exposure-outcome pairs |
 
 ## Library
 
