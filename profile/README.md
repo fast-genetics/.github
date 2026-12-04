@@ -21,8 +21,10 @@ agents that will do a growing share of scientific work.
 
 | Tool | Replaces | Same results | Speed-up | Validated on |
 |---|---|---|---|---|
-| [susie_fast](https://github.com/fast-genetics/susie_fast) | `susieR::susie_rss()` + `plink2 --r-unphased` | bit-identical (susieR 0.12.35 and 0.14.2) | about 13x less CPU | 1,878,306 fits in 39,768 regions |
-| [cojo_fast](https://github.com/fast-genetics/cojo_fast) | GCTA-COJO (`gcta64 --cojo-*`) | GCTA 1.95.4's output files byte for byte (`--gcta-compat`) | about 100x | 187,314 runs |
+| [susie_fast](https://github.com/fast-genetics/susie_fast) | `susieR::susie_rss()` + `plink2 --r-unphased` | bit-identical with `--exact` (susieR 0.12.35 and 0.14.2) | 24x less CPU for the model fit | 2,460 regions and 1,408 synthetic fits |
+| [cojo_fast](https://github.com/fast-genetics/cojo_fast) | GCTA-COJO (`gcta64 --cojo-*`) | GCTA 1.95.4's output files byte for byte with `--exact` | 56x less CPU over the validation | 4,996 runs |
+| [coloc_fast](https://github.com/fast-genetics/coloc_fast) | the R package coloc (`coloc.abf()`, `finemap.abf()`, `coloc.bf_bf()`, `coloc.susie()`, `sensitivity()`), for many pairs at once | bit-identical with `--exact` (coloc 5.2.3) | 16x less CPU for a whole run, from the tables to the posteriors | 72,825 pairs |
+| [ldsc_fast](https://github.com/fast-genetics/ldsc_fast) | LD score regression: `ldsc.py` (`--l2`, `--h2`, `--rg`, `--h2-cts`), `munge_sumstats.py`, `make_annot.py` | ldsc's output files byte for byte with `--exact` (CBIIT/ldsc, the Python 3 version) | LD scores 6x less CPU, 8.8x faster on four cores | 11.3 million LD scores of 22 chromosomes; munging and regressions of four GWAS |
 | [mr_fast](https://github.com/fast-genetics/mr_fast) | TwoSampleMR (`harmonise_data()`, `mr()`, its sensitivity and multivariable analyses), MR-PRESSO, clumping with `ieugwasr::ld_clump()` | bit-identical with `--exact` (TwoSampleMR 0.7.14, MRPRESSO 1.0, PLINK 1.9) | about 43x less CPU on many small pairs, MR-PRESSO about 1,500x | 40,311 exposure-outcome pairs |
 
 ## Library
@@ -32,7 +34,7 @@ agents that will do a growing share of scientific work.
 | [fast_core](https://github.com/fast-genetics/fast_core) | what every tool needs and none should write twice: parts of R's runtime reproduced bit for bit (random numbers, distribution functions, statistics, linear algebra in R's order), 80-bit arithmetic, the PLINK panel reader, the answer-key harness. A library for the tools, not a tool to run |
 
 **Agents:** how to run a tool is in the `AGENTS.md` of its repository. The method the tools
-were made with is a skill in [fast-genetics/skills](https://github.com/fast-genetics/skills).
+were made with is a skill in the organisation's `skills` repository, which is not public yet.
 
 The code was written by Claude (Anthropic's AI model) under the direction of the maintainers.
 Please cite the original methods, which these tools only reimplement.
