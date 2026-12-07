@@ -26,6 +26,7 @@ agents that will do a growing share of scientific work.
 | [coloc_fast](https://github.com/fast-genetics/coloc_fast) | the R package coloc (`coloc.abf()`, `finemap.abf()`, `coloc.bf_bf()`, `coloc.susie()`, `sensitivity()`), for many pairs at once | bit-identical with `--exact` (coloc 5.2.3) | 16x less CPU for a whole run, from the tables to the posteriors | 72,825 pairs |
 | [ldsc_fast](https://github.com/fast-genetics/ldsc_fast) | LD score regression: `ldsc.py` (`--l2`, `--h2`, `--rg`, `--h2-cts`), `munge_sumstats.py`, `make_annot.py` | ldsc's output files byte for byte with `--exact` (CBIIT/ldsc, the Python 3 version) | LD scores 6x less CPU, 8.8x faster on four cores | 11.3 million LD scores of 22 chromosomes; munging and regressions of four GWAS |
 | [mr_fast](https://github.com/fast-genetics/mr_fast) | TwoSampleMR (`harmonise_data()`, `mr()`, its sensitivity and multivariable analyses), MR-PRESSO, clumping with `ieugwasr::ld_clump()` | bit-identical with `--exact` (TwoSampleMR 0.7.14, MRPRESSO 1.0, PLINK 1.9) | about 43x less CPU on many small pairs, MR-PRESSO about 1,500x | 40,311 exposure-outcome pairs |
+| [hyprcoloc_fast](https://github.com/fast-genetics/hyprcoloc_fast) | the R package hyprcoloc (`hyprcoloc()`, `cred.sets()`): multi-trait colocalisation, for one region with many traits or many regions in a table | bit-identical with `--exact` (hyprcoloc 0.0.2) | 28x less CPU over the validation, from the tables to the clusters (4.1x with `--exact`) | 37,838 rows of results of 8,988 regions |
 
 ## Library
 
