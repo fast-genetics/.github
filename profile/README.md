@@ -35,7 +35,8 @@ agents that will do a growing share of scientific work.
 | [fast_core](https://github.com/fast-genetics/fast_core) | what every tool needs and none should write twice: parts of R's runtime reproduced bit for bit (random numbers, distribution functions, statistics, linear algebra in R's order), 80-bit arithmetic, the PLINK panel reader, the answer-key harness. A library for the tools, not a tool to run |
 
 **Agents:** how to run a tool is in the `AGENTS.md` of its repository. The method the tools
-were made with is a skill in the organisation's `skills` repository, which is not public yet.
+were made with is the [`port-tool` skill](https://github.com/fast-genetics/skills/blob/main/plugins/fast-genetics/skills/port-tool/SKILL.md)
+of the organisation's [skills](https://github.com/fast-genetics/skills) repository.
 
 The code was written by Claude (Anthropic's AI model) under the direction of the maintainers.
 Please cite the original methods, which these tools only reimplement.
