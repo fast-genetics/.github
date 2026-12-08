@@ -42,4 +42,6 @@ were made with is the [`port-tool` skill](https://github.com/fast-genetics/skill
 of the organisation's [skills](https://github.com/fast-genetics/skills) repository.
 
 The code was written by Claude (Anthropic's AI model) under the direction of the maintainers.
-Please cite the original methods, which these tools only reimplement.
+Please cite the original methods, which these tools only reimplement: the section "How to
+cite" at the bottom of each tool's README lists their papers, and gives a sentence for the
+methods of a paper that names the tool and its version.
