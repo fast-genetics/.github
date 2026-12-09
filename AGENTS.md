@@ -25,6 +25,42 @@ The first two together make a release out of merging a pull request that raises 
 fast-genetics/skills#26). A change to them reaches every repository that calls them at once:
 keep them backwards compatible, and say in the pull request which repositories call them.
 
+## The secret BUMP_TOKEN
+
+`bump-dependents.yml` opens pull requests in other repositories, which the token of a
+workflow run may not do. It uses the organisation's secret `BUMP_TOKEN` instead.
+
+* **What it is:** a fine-grained personal access token of a maintainer, with resource owner
+  `fast-genetics`, repository access "All repositories" (so that a new tool is covered
+  without a change), and two repository permissions: Contents "Read and write", Pull
+  requests "Read and write". Nothing else. The pull requests it opens carry that
+  maintainer's name.
+* **Where it is:** the organisation's Settings, Secrets and variables, Actions, as an
+  organisation secret named exactly `BUMP_TOKEN`, with repository access "Selected
+  repositories": `fast_core`, `plink_fast` and `.github`. Whose token it is and when it
+  expires is shown in the organisation's Settings, Personal access tokens, Active tokens.
+* **When it expires: 9 December 2027** (made on 9 December 2026 for one year, the longest
+  GitHub offers here). The renewal is tracked in
+  [fast-genetics/skills, issue 84](https://github.com/fast-genetics/skills/issues/84). Every run of the workflow prints the days left, and warns in the last 45.
+  After the expiry the job fails with a message that links here; a release itself is not
+  affected, only the pull requests in the dependents are not opened.
+* **To renew it:** the maintainer opens their own Settings, Developer settings, Personal
+  access tokens, Fine-grained tokens, and regenerates the token (or makes a new one with the
+  settings above), then puts the new value into the organisation secret (Update secret).
+  Change the date in this section and in the issue. Then run the test below.
+* **To test it:** in this repository, Actions, "bump-dependents", "Run workflow", with
+  repository `fast_core` and its latest version. Every tool that is on that tag is listed as
+  such and nothing is opened; a refused token fails the run at its first step.
+* **A new tool** needs nothing: the workflow looks at every repository of the organisation
+  and finds the pins in its `Cargo.toml` files.
+* **A new repository whose crates others pin** (a third beside fast_core and plink_fast):
+  add the job `bump` to its release workflow (copy it from the end of `ci.yml` of
+  fast_core, with its own name as `repository`), and add the repository to the secret's
+  "Selected repositories". Without the second step the job prints that the secret is not
+  set and does nothing.
+* **If the token is lost or leaked:** delete it in the maintainer's settings (the job then
+  fails as after an expiry, nothing else breaks) and make a new one as above.
+
 ## What must never be written here
 
 This repository is public, with its whole history: every

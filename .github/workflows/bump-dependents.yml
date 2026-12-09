@@ -23,6 +23,9 @@
 # or start it by hand in fast-genetics/.github (Actions, "bump-dependents", "Run workflow"),
 # for a release that was made before this existed or whose run failed.
 #
+# How the secret is made, renewed and shared with a further repository, and when the
+# current one expires: AGENTS.md of this repository, "The secret BUMP_TOKEN".
+#
 # BUMP_TOKEN is a secret of the organisation: a token that may write contents and pull
 # requests in the organisation's repositories (the token of a workflow run cannot write to
 # another repository). Without it the job says so and does nothing; it never fails a release.
@@ -75,6 +78,21 @@ jobs:
           fi
           case "$SRC$VERSION" in *[!A-Za-z0-9._-]*) echo "::error::unexpected repository or version"; exit 2;; esac
           export GH_TOKEN="$BUMP_TOKEN"
+          DOC="https://github.com/$ORG/.github/blob/main/AGENTS.md#the-secret-bump_token"
+          # is the token alive, and for how long? (GitHub names the expiry in a header)
+          if ! gh api -i rate_limit > head.txt 2> err.txt; then
+            echo "::error::BUMP_TOKEN was refused by GitHub (expired or revoked?). How to renew it: $DOC"
+            cat err.txt; exit 1
+          fi
+          exp=$(grep -i '^github-authentication-token-expiration:' head.txt | cut -d' ' -f2- | tr -d '\r' || true)
+          if [ -n "$exp" ]; then
+            days=$(( ( $(date -d "$exp" +%s) - $(date +%s) ) / 86400 ))
+            if [ "$days" -lt 45 ]; then
+              echo "::warning::BUMP_TOKEN expires in $days days ($exp). How to renew it: $DOC"
+            else
+              echo "BUMP_TOKEN expires in $days days ($exp)"
+            fi
+          fi
           TAG="v$VERSION"
           url () { echo "https://x-access-token:${BUMP_TOKEN}@github.com/$ORG/$1.git"; }
           work=$(mktemp -d); cd "$work"
