@@ -40,8 +40,8 @@ workflow run may not do. It uses the organisation's secret `BUMP_TOKEN` instead.
   repositories": `fast_core`, `plink_fast` and `.github`. Whose token it is and when it
   expires is shown in the organisation's Settings, Personal access tokens, Active tokens.
 * **When it expires: 9 December 2027** (made on 9 December 2026 for one year, the longest
-  GitHub offers here). The renewal is tracked in an issue of fast-genetics/skills with the
-  label `org`. Every run of the workflow prints the days left, and warns in the last 45.
+  GitHub offers here). The renewal is tracked in
+  [fast-genetics/skills, issue 84](https://github.com/fast-genetics/skills/issues/84). Every run of the workflow prints the days left, and warns in the last 45.
   After the expiry the job fails with a message that links here; a release itself is not
   affected, only the pull requests in the dependents are not opened.
 * **To renew it:** the maintainer opens their own Settings, Developer settings, Personal
