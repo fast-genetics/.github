@@ -1,0 +1,173 @@
+# Shared by the repositories of fast-genetics whose crates other repositories pin by tag
+# (fast_core, plink_fast).
+#
+# After a release, it opens a pull request in every repository of the organisation that pins
+# the released repository by an older tag: the tags in its Cargo.toml files are raised, and
+# Cargo.lock with them; nothing else is touched. The dependents are found, not listed: every
+# repository of the organisation is looked at, so a new tool needs no set-up. The pull
+# request says what changed, between the old tag and the new one, in the crates that
+# repository uses; its own CI then runs its bundled key on the new tag. A person merges it.
+# The rule for merging is in CONTRIBUTING.md of fast-genetics/skills ("Raising a pin").
+#
+# Call it after the release is published:
+#
+#   bump:
+#     needs: [version, release]
+#     uses: fast-genetics/.github/.github/workflows/bump-dependents.yml@main
+#     with:
+#       repository: fast_core
+#       version: ${{ needs.version.outputs.version }}
+#     secrets:
+#       BUMP_TOKEN: ${{ secrets.BUMP_TOKEN }}
+#
+# or start it by hand in fast-genetics/.github (Actions, "bump-dependents", "Run workflow"),
+# for a release that was made before this existed or whose run failed.
+#
+# BUMP_TOKEN is a secret of the organisation: a token that may write contents and pull
+# requests in the organisation's repositories (the token of a workflow run cannot write to
+# another repository). Without it the job says so and does nothing; it never fails a release.
+# The token is used to clone, to push one branch per dependent and to open the pull request.
+# No code of a dependent is built or run with it: `cargo fetch` resolves and downloads, and
+# runs no build script.
+name: bump-dependents
+on:
+  workflow_call:
+    inputs:
+      repository:
+        description: The released repository, without the organisation (fast_core).
+        required: true
+        type: string
+      version:
+        description: The released version, without the v.
+        required: true
+        type: string
+    secrets:
+      BUMP_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: The released repository, without the organisation (fast_core).
+        required: true
+        type: string
+      version:
+        description: The released version, without the v.
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Open a pull request in every repository that pins an older tag
+        env:
+          BUMP_TOKEN: ${{ secrets.BUMP_TOKEN }}
+          SRC: ${{ inputs.repository }}
+          VERSION: ${{ inputs.version }}
+          ORG: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BUMP_TOKEN:-}" ]; then
+            echo "::notice::The secret BUMP_TOKEN is not set: no pull request is opened in the repositories that pin $SRC."
+            exit 0
+          fi
+          case "$SRC$VERSION" in *[!A-Za-z0-9._-]*) echo "::error::unexpected repository or version"; exit 2;; esac
+          export GH_TOKEN="$BUMP_TOKEN"
+          TAG="v$VERSION"
+          url () { echo "https://x-access-token:${BUMP_TOKEN}@github.com/$ORG/$1.git"; }
+          work=$(mktemp -d); cd "$work"
+
+          git clone -q "$(url "$SRC")" src
+          if ! git -C src rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
+            echo "::error::$ORG/$SRC has no tag $TAG"; exit 1
+          fi
+
+          # every repository of the organisation that is not archived and not a fork
+          : > repos.tsv
+          page=1
+          while :; do
+            gh api "orgs/$ORG/repos?per_page=100&page=$page" \
+              --jq '.[] | select(.archived | not) | select(.fork | not) | [.name, .default_branch] | @tsv' > page.tsv
+            [ -s page.tsv ] || break
+            cat page.tsv >> repos.tsv
+            page=$((page + 1))
+          done
+
+          # a pin: git = "https://github.com/ORG/SRC", tag = "vX.Y.Z"
+          pin="(git *= *\"https://github\.com/$ORG/$SRC(\.git)?\" *, *tag *= *\")v[0-9][0-9.]*\""
+          failed=0; opened=0
+          while IFS=$'\t' read -r repo base; do
+            [ "$repo" = "$SRC" ] && continue
+            rm -rf dep
+            git clone -q --depth 1 --branch "$base" "$(url "$repo")" dep 2> /dev/null || continue
+            files=$(grep -rlE --include=Cargo.toml "$pin" dep || true)
+            [ -n "$files" ] || continue
+            old=$(grep -ohE "$pin" $files | grep -oE 'v[0-9][0-9.]*"$' | tr -d '"' | sort -uV)
+            # never lower a pin
+            newest=$(printf '%s\n' $old "$TAG" | sort -V | tail -1)
+            if [ "$newest" != "$TAG" ]; then echo "$repo: pins $old, newer than $TAG: left alone"; continue; fi
+            sed -i -E "s|$pin|\1$TAG\"|g" $files
+            if git -C dep diff --quiet; then echo "$repo: at $TAG already"; continue; fi
+            branch="bump/$SRC-$TAG"
+            if git -C dep ls-remote --exit-code --heads origin "$branch" > /dev/null 2>&1; then
+              echo "$repo: the branch $branch exists already: left alone"; continue
+            fi
+            echo "$repo: $(echo $old | tr ' ' ',') -> $TAG"
+            if ! cargo fetch -q --manifest-path dep/Cargo.toml; then
+              echo "::error::$repo: Cargo.lock could not be resolved with $SRC $TAG"; failed=1; continue
+            fi
+
+            # what changed, between each old tag and the new one, in the crates this repository uses
+            # (all of them, also those reached through another crate: Cargo.lock names them)
+            crates=$(awk -v s="git+https://github.com/$ORG/$SRC" '/^name = /{n = $3} /^source = /{if (index($3, s)) print n}' dep/Cargo.lock | tr -d '"' | sort -u)
+            {
+              echo "\`$SRC\` $TAG was released. This raises the pin of this repository from $(echo $old | sed 's/ /, /g') to $TAG: the tags in \`Cargo.toml\`, and \`Cargo.lock\`. Nothing else is changed, and no version is raised."
+              echo
+              echo "## What changed in the crates used here"
+              echo
+              echo "| Crate | Since | Lines added | Lines removed or changed | Files with lines removed or changed |"
+              echo "|---|---|---|---|---|"
+              rewritten=0
+              for c in $crates; do
+                m=$(grep -lE "^name *= *\"$c\"" src/crates/*/Cargo.toml src/Cargo.toml 2> /dev/null | head -1 || true)
+                if [ -z "$m" ]; then echo "| \`$c\` | | not found in $SRC $TAG | | |"; rewritten=1; continue; fi
+                dir=$(dirname "$m"); dir=${dir#src/}
+                for o in $old; do
+                  [ "$o" = "$TAG" ] && continue
+                  if ! git -C src rev-parse -q --verify "refs/tags/$o" > /dev/null; then echo "| \`$c\` | $o | the tag $o is not in $SRC | | |"; rewritten=1; continue; fi
+                  stat=$(git -C src diff --numstat "$o" "$TAG" -- "$dir/src")
+                  add=$(echo "$stat" | awk '{a += $1} END {print a + 0}')
+                  del=$(echo "$stat" | awk '{d += $2} END {print d + 0}')
+                  which=$(echo "$stat" | awk '$2 != "0" && $2 != "" {print "`" $3 "`"}' | paste -sd' ' -)
+                  [ "$del" = "0" ] || rewritten=1
+                  echo "| \`$c\` | $o | $add | $del | ${which:-none} |"
+                done
+              done
+              echo
+              if [ "$rewritten" = "0" ]; then
+                echo "The crates used here only gained lines: no routine this repository can call was touched. By the rule for raising a pin, the bundled key of this repository, which its CI runs on this pull request, is what is asked before merging."
+              else
+                echo "**Lines of a crate used here were removed or changed.** Before merging, look at the files named above: a released routine may only be rewritten in \`$SRC\` with a test that compares the old and the new form bit for bit (its release notes say where). If a routine this repository calls was rewritten and you are not satisfied by that test, run the public campaign of this repository before the next release."
+              fi
+              echo
+              echo "The rule: [CONTRIBUTING.md of $ORG/skills, \"Raising a pin\"](https://github.com/$ORG/skills/blob/main/CONTRIBUTING.md#raising-a-pin). Release notes: https://github.com/$ORG/$SRC/releases/tag/$TAG"
+              echo
+              echo "Opened by the workflow \`bump-dependents\` of $ORG/.github, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+            } > body.md
+
+            if [ -n "${DRY_RUN:-}" ]; then echo "--- $repo (dry run)"; git -C dep diff --stat; cat body.md; continue; fi
+            git -C dep checkout -q -b "$branch"
+            git -C dep -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -a -m "$SRC $TAG (from $(echo $old | sed 's/ /, /g'))"
+            if ! git -C dep push -q origin "$branch"; then echo "::error::$repo: the branch could not be pushed"; failed=1; continue; fi
+            if gh api "repos/$ORG/$repo/pulls" -f title="$SRC $TAG (from $(echo $old | sed 's/ /, /g'))" \
+                 -f head="$branch" -f base="$base" -F body=@body.md --jq '.html_url'; then
+              opened=$((opened + 1))
+            else
+              echo "::error::$repo: the pull request could not be opened"; failed=1
+            fi
+          done < repos.tsv
+          echo "$opened pull request(s) opened"
+          exit $failed
