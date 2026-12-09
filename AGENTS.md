@@ -12,8 +12,16 @@ repository calls them):
   `docs/releases/vX.Y.Z.md`?
 * `release-publish.yml`: tag the run's commit `vX.Y.Z` and publish the release with those
   notes, attaching the run's artifacts with their checksums.
+* `bump-dependents.yml`: after a release of a repository whose crates others pin by tag
+  (fast_core, plink_fast), a pull request in every repository of the organisation that pins
+  an older tag: the tags and `Cargo.lock`, with a table of what changed in the crates that
+  repository uses. The dependents are found by looking at every repository, so a new tool
+  needs no set-up. It needs the organisation's secret `BUMP_TOKEN` (a token that may write
+  contents and pull requests in the organisation's repositories); without it the job says so
+  and does nothing. It can also be started by hand here. The rule it serves is in
+  CONTRIBUTING.md of fast-genetics/skills, "Raising a pin".
 
-Together they make a release out of merging a pull request that raises the version (issue
+The first two together make a release out of merging a pull request that raises the version (issue
 fast-genetics/skills#26). A change to them reaches every repository that calls them at once:
 keep them backwards compatible, and say in the pull request which repositories call them.
 
