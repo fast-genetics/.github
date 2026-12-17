@@ -47,3 +47,7 @@ The code was written by Claude (Anthropic's AI model) under the direction of the
 Please cite the original methods, which these tools only reimplement: the section "How to
 cite" at the bottom of each tool's README lists their papers, and gives a sentence for the
 methods of a paper that names the tool and its version.
+
+## Acknowledgements
+
+We thank [Modal](https://modal.com) for supporting this project with compute credits, and [Anthropic](https://www.anthropic.com) and [OpenAI](https://openai.com) for their great AI models.
